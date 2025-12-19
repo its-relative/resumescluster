@@ -1,0 +1,62 @@
+Here is the detailed project report for your WhatsApp Resume Clustering & Categorization System. This document outlines the roadmap, technical decisions, and solutions to the problems we discussed.
+Project Report: WhatsApp Resume Clustering & Categorization System
+1. Project Objective
+To automate the organization of resume files (PDF & DOCX) obtained from WhatsApp groups ("Narendra Uncle’s group"). The system will:
+ * Ingest raw files.
+ * Filter out non-resume "useless" documents.
+ * Group similar resumes using Unsupervised Machine Learning (Clustering).
+ * Label these groups (e.g., "Machine Learning," "HR," "Sales") based on dominant keywords.
+2. The Workflow Pipeline
+Step 1: Data Ingestion \rightarrow Step 2: Heuristic Filtering \rightarrow Step 3: Vectorization \rightarrow Step 4: Clustering \rightarrow Step 5: Keyword Extraction & Labeling
+3. Detailed Technical Implementation
+Phase 1: Ingestion & Parsing
+We are focusing strictly on text-based files, ignoring images/screenshots for now to keep the MVP (Minimum Viable Product) robust.
+ * Supported Formats: .pdf and .docx.
+ * Tools:
+   * PyPDF2 or pdfminer.six (for PDFs).
+   * python-docx (for Word files).
+ * Action: Iterate through the folder, detect file extension, and extract raw text strings.
+Phase 2: The "Useless Document" Filter (Pre-processing)
+Before sending data to the ML model, we apply a "Heuristic Gate" to discard obvious junk (flyers, notices, unrelated forwards).
+ * Logic: A document must contain at least 2-3 standard resume headers to pass.
+ * The Check:
+   required_keywords = ["education", "experience", "skills", "projects", "curriculum vitae", "resume"]
+# If a doc contains fewer than 2 of these, it is discarded immediately.
+
+ * Why: This saves computational power and prevents the clustering model from getting confused by totally irrelevant text.
+Phase 3: Vectorization (Turning Text to Numbers)
+We chose TF-IDF (Term Frequency-Inverse Document Frequency) over BERT for this specific phase.
+ * Why TF-IDF?
+   * It naturally penalizes words that appear everywhere (like "the", "is", and even common generic skills like "Microsoft Office").
+   * It rewards unique words that define a document (e.g., "TensorFlow" implies ML; "React" implies Frontend).
+   * It is faster and easier to interpret for keyword extraction later.
+ * Refinement: We will remove standard "Stop Words" (English grammar) and potentially "Resume Stop Words" (e.g., "Career Objective", "Declaration") to reduce noise.
+Phase 4: Clustering (The Grouping Logic)
+We are using DBSCAN (Density-Based Spatial Clustering of Applications with Noise) instead of K-Means.
+ * The Problem: We don't know how many categories (clusters) exist, and we have "noise" (useless docs that passed the filter but don't fit anywhere).
+ * The Solution:
+   * DBSCAN groups points that are packed closely together (high cosine similarity).
+   * The "Outlier" Feature: Any point that is far away from everyone else (low similarity) is labeled as -1.
+   * Result: The -1 bucket becomes our final "Useless/Uncategorized" bin, exactly as you hypothesized (they won't belong to any cluster).
+Phase 5: NLP & Category Assignment
+Once we have clusters (e.g., Cluster 0, Cluster 1, Cluster 2), we need to name them.
+ * Logic:
+   * Combine all text from resumes in Cluster 0.
+   * Run TF-IDF or Frequency Count on this combined text.
+   * Extract the top 5-10 words.
+ * Differentiation:
+   * If Cluster 0 has top words: ["Python", "Machine Learning", "TensorFlow", "Pandas"] \rightarrow Label: ML/Data Science.
+   * If Cluster 1 has top words: ["Sales", "Marketing", "Revenue", "CRM"] \rightarrow Label: Sales.
+ * Handling Overlap: Common words like "Python" might appear in multiple clusters. We look at the co-occurring words (Python + Django vs. Python + Scikit-learn) to define the category.
+4. Addressed Challenges & Solutions
+| Challenge | Proposed Solution |
+|---|---|
+| Useless documents biasing the model | Two-layer defense: 
+1. Heuristic Keyword Check (Pre-ML).
+2. DBSCAN "Noise" labeling (During ML). |
+| "Polysemous" Keywords (e.g., Java) | TF-IDF Context: "Java" combined with "Spring Boot" will cluster differently than "Java" combined with "Android SDK" due to the vector distance of the surrounding words. |
+| Common words dominating (e.g., "Team player") | IDF Penalty: The algorithm automatically lowers the weight of words that appear in too many documents, filtering out generic HR fluff. |
+5. Next Step: Implementation
+I can generate the Python starter code for Phase 1 (Ingestion) and Phase 2 (Filter) right now. This will allow you to run the script on your folder and see how many files are "accepted" vs "rejected" before we even touch the ML part.
+Would you like me to write that script for you?
+
